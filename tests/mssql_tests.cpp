@@ -76,6 +76,20 @@ TEST(MSSQL, NullSentinelInResult) {
     EXPECT_TRUE(isNullSentinel(r[0].tableData[0][0]));
 }
 
+// db-lib handed out a variant's inner bytes as if they were its TDSVARIANT (crashed on linux)
+TEST(MSSQL, SqlVariantColumnsConvert) {
+    OPEN_OR_SKIP(conn, st);
+    auto r = conn->database()->execute(
+        "SELECT CAST('system_health' AS sql_variant), CAST(42 AS sql_variant), "
+        "CAST(CAST(1.5 AS decimal(5,2)) AS sql_variant), CAST(NULL AS sql_variant)");
+    ASSERT_TRUE(r.success()) << r.errorMessage();
+    const auto& row = r[0].tableData[0];
+    EXPECT_EQ(row[0], "system_health");
+    EXPECT_EQ(row[1], "42");
+    EXPECT_EQ(row[2], "1.50");
+    EXPECT_TRUE(isNullSentinel(row[3]));
+}
+
 TEST(MSSQL, ListSchemas) {
     OPEN_OR_SKIP(conn, st);
     auto db = conn->database(c->database);
