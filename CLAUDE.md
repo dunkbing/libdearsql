@@ -91,6 +91,8 @@ libdearsql/
 │   ├── FreeTDS.cmake              — builds db-lib for MSSQL from the submodule, every platform
 │   ├── freetds-login-cafile.patch — applied to the pinned FreeTDS at configure: db-lib
 │   │                                otherwise drops the login's CA file (sslmode verify-ca)
+│   ├── freetds-variant-data.patch — also applied: dbdata() keeps a sql_variant whole, so
+│   │                                dbconvert() unwraps it instead of reading garbage
 │   ├── OracleOCI.cmake            — builds ODPI-C
 │   └── CassandraDriver.cmake      — builds DataStax C++ driver
 ├── external/                      — vendored submodules
