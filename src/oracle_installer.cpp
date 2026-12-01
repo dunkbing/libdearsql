@@ -43,6 +43,11 @@ constexpr const char* kDownloadPath =
     "instantclient-basiclite-macos.x64-19.16.0.0.0dbru.dmg";
 constexpr const char* kArchiveName = "instantclient-basiclite-macos.x64-19.16.0.0.0dbru.dmg";
 constexpr const char* kExpectedDirName = "instantclient_19_16";
+#elif defined(_WIN32) && defined(_M_ARM64)
+// oracle ships no instant client for windows on arm, and an arm64 process cannot load x64 oci
+constexpr const char* kDownloadPath = "";
+constexpr const char* kArchiveName = "";
+constexpr const char* kExpectedDirName = "";
 #elif defined(_WIN32)
 constexpr const char* kDownloadPath = "/otn_software/nt/instantclient/2326100/"
                                       "instantclient-basiclite-windows.x64-23.26.1.0.0.zip";
