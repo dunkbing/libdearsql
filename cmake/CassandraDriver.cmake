@@ -49,6 +49,10 @@ if(MSVC)
         cassandra_static
         PRIVATE /FI${CMAKE_CURRENT_SOURCE_DIR}/cmake/msvc_cassandra_sparsehash_compat.hpp
     )
+    # dse_serialization.hpp's byte-order fallback reads an undeclared NATIVE_ORDER where it
+    # means its own local native_byte_order; arm64 msvc is the first to reach it (no x86
+    # macro, no __BYTE_ORDER__)
+    target_compile_definitions(cassandra_static PRIVATE NATIVE_ORDER=native_byte_order)
 endif()
 
 # GCC 13+ emits a false-positive -Wstringop-overread on the C++20 operator<=>
