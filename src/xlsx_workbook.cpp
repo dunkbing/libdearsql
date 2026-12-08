@@ -290,7 +290,7 @@ namespace {
         return " /* " + text + " */";
     }
 
-    void loadSheet(sqlite3* db, const Sheet& sheet) {
+    void loadSheet(sqlite3* db, const Sheet& sheet, const std::string& table) {
         // the used columns: empty ones on the left (a margin) are left out
         size_t from = sheet.width, to = 0;
         for (const auto& row : sheet.rows)
@@ -359,6 +359,8 @@ namespace {
                 kinds[c] = Kind::Text; // only errors: keep them as text
 
         std::string tableNote = "Excel sheet";
+        if (table != sheet.name) // excel names can't hold '*', so the note stays one comment
+            tableNote += std::format(" \"{}\"", sheet.name);
         if (header)
             tableNote += std::format(", header row {}", *header + 1);
         else
@@ -378,8 +380,8 @@ namespace {
             tableNote += std::format("; above the header: {}", above);
         }
 
-        std::string create = "CREATE TABLE " + quoteIdent(sheet.name) + note(tableNote) + " (";
-        std::string insert = "INSERT INTO " + quoteIdent(sheet.name) + " VALUES (";
+        std::string create = "CREATE TABLE " + quoteIdent(table) + note(tableNote) + " (";
+        std::string insert = "INSERT INTO " + quoteIdent(table) + " VALUES (";
         for (size_t c = 0; c < width; ++c) {
             std::string colNote = "column " + columnLetters(static_cast<uint32_t>(from + c + 1));
             if (const auto f = sheet.formulas.find(from + c);
@@ -447,8 +449,31 @@ Status loadWorkbook(sqlite3* db, const std::string& path) {
         doc.open(path);
         std::map<uint32_t, bool> dateFormats;
         exec(db, "BEGIN");
-        for (const auto& name : doc.workbook().worksheetNames())
-            loadSheet(db, readSheet(doc, name, dateFormats));
+        // spaces around a sheet name are invisible in any listing, so the table drops them
+        // (#138); a sheet already named that way keeps the name, the trimmed one gets _2
+        const auto lower = [](std::string s) {
+            std::ranges::transform(s, s.begin(), ::tolower);
+            return s;
+        };
+        const auto trim = [](const std::string& s) {
+            const auto b = s.find_first_not_of(" \t");
+            return b == std::string::npos ? s : s.substr(b, s.find_last_not_of(" \t") - b + 1);
+        };
+        const auto sheets = doc.workbook().worksheetNames();
+        std::set<std::string> taken;
+        for (const auto& name : sheets)
+            if (trim(name) == name)
+                taken.insert(lower(name));
+        for (const auto& name : sheets) {
+            std::string table = trim(name);
+            if (table != name) {
+                const std::string base = table;
+                for (int n = 2; taken.contains(lower(table)); ++n)
+                    table = std::format("{}_{}", base, n);
+                taken.insert(lower(table));
+            }
+            loadSheet(db, readSheet(doc, name, dateFormats), table);
+        }
         exec(db, "COMMIT");
         doc.close();
         return {true, ""};
