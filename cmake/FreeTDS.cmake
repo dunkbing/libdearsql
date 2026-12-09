@@ -63,6 +63,11 @@ if(LINUX)
   add_dependencies(freetds_sybdb freetds_external)
   # db-lib first: the linker resolves left to right
   target_link_libraries(freetds_sybdb INTERFACE ${_FREETDS_LIBS} OpenSSL::SSL OpenSSL::Crypto)
+  if(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
+    # freetds finds gnu libiconv's header (iconv_open is libiconv_open there), not libc's iconv
+    find_library(_FREETDS_ICONV NAMES iconv REQUIRED)
+    target_link_libraries(freetds_sybdb INTERFACE ${_FREETDS_ICONV})
+  endif()
   set(SYBDB_LIBRARY freetds_sybdb)
   # public headers from the source tree, plus the generated tds_sysdep_public.h
   set(SYBDB_INCLUDE_DIR "${FREETDS_SOURCE_DIR}/include" "${FREETDS_BINARY_DIR}/include")

@@ -81,7 +81,8 @@ find_package(mongoc CONFIG QUIET) # mongo-c-driver, pulls in bson
 include(cmake/PgQuery.cmake)
 find_package(DuckDB CONFIG QUIET)
 
-if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+# oracle ships no instant client for ios or freebsd
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS" OR CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
     set(_DEARSQL_VENDORED_DEFAULT OFF)
 else()
     set(_DEARSQL_VENDORED_DEFAULT ON)
